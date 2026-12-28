@@ -1,5 +1,9 @@
 # ANVESH (अन्वेषण) — *Find What Others Miss*
 
+## Live Demo
+
+**[Live Demo](https://anvesh-guqu.onrender.com/)** — https://anvesh-guqu.onrender.com/
+
 Real-time Intrusion Detection System (IDS) dashboard for the CAN bus of a Software-Defined Vehicle (SDV), built with React, TypeScript, Vite, Node.js, and the Sarvam AI suite.
 
 ## Highlights
