@@ -1,0 +1,28 @@
+{
+  "name": "anvesh-can-ids",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ANVESH (अन्वेषण) — Real-time CAN bus intrusion detection dashboard for software-defined vehicles",
+  "scripts": {
+    "dev": "node server/dev.mjs",
+    "server": "node server/index.mjs",
+    "client": "vite",
+    "build": "vite build",
+    "preview": "node server/index.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "lucide-react": "^0.469.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.1",
+    "@types/react-dom": "^19.0.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.6"
+  }
+}
