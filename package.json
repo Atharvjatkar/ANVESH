@@ -3,9 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "description": "ANVESH (अन्वेषण) — Real-time CAN bus intrusion detection dashboard for software-defined vehicles",
   "scripts": {
     "dev": "node server/dev.mjs",
+    "start": "node server/index.mjs",
     "server": "node server/index.mjs",
     "client": "vite",
     "build": "vite build",

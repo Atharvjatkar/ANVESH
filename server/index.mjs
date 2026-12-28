@@ -42,7 +42,12 @@ const MIME_TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.txt': 'text/plain; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
 };
 
 function readJsonBody(req) {
@@ -98,7 +103,14 @@ export function createAppServer({ engine = new CanIdsEngine(), autoStart = true 
     const pathname = url.pathname;
 
     // Health & capabilities
-    if (pathname === '/api/health' && req.method === 'GET') {
+    if (pathname === '/api/health' && (req.method === 'GET' || req.method === 'HEAD')) {
+      if (req.method === 'HEAD') {
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        return res.end();
+      }
       return sendJson(res, 200, {
         ok: true,
         sarvamConfigured: Boolean((process.env.SARVAM_API_KEY || '').trim()),
@@ -119,11 +131,15 @@ export function createAppServer({ engine = new CanIdsEngine(), autoStart = true 
     }
 
     if (pathname === '/api/stream' && req.method === 'GET') {
+      req.setTimeout?.(0);
+      res.setTimeout?.(0);
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
         Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
       });
+      res.flushHeaders?.();
       res.write(`data: ${JSON.stringify({ type: 'init', snapshot: engine.getSnapshot() })}\n\n`);
       sseClients.add(res);
 
@@ -305,18 +321,35 @@ export function createAppServer({ engine = new CanIdsEngine(), autoStart = true 
     }
 
     // Serve built frontend static assets in production/preview mode
-    if (fs.existsSync(DIST_DIR)) {
-      const safePath = pathname === '/' ? '/index.html' : pathname;
-      const target = path.join(DIST_DIR, safePath);
-      if (target.startsWith(DIST_DIR) && fs.existsSync(target) && fs.statSync(target).isFile()) {
+    if (fs.existsSync(DIST_DIR) && (req.method === 'GET' || req.method === 'HEAD')) {
+      let decodedPath = '/';
+      try {
+        decodedPath = decodeURIComponent(pathname);
+      } catch {
+        decodedPath = '/';
+      }
+      const relPath = decodedPath.replace(/^\/+/, '');
+      const target = path.resolve(DIST_DIR, relPath || 'index.html');
+      const isInsideDist = target === DIST_DIR || target.startsWith(DIST_DIR + path.sep);
+
+      if (isInsideDist && fs.existsSync(target) && fs.statSync(target).isFile()) {
         const ext = path.extname(target);
-        res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+        const isImmutableAsset = relPath.startsWith('assets/');
+        res.writeHead(200, {
+          'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+          'Cache-Control': isImmutableAsset ? 'public, max-age=31536000, immutable' : 'no-cache',
+        });
+        if (req.method === 'HEAD') return res.end();
         fs.createReadStream(target).pipe(res);
         return;
       }
       const indexFile = path.join(DIST_DIR, 'index.html');
       if (fs.existsSync(indexFile)) {
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-cache',
+        });
+        if (req.method === 'HEAD') return res.end();
         fs.createReadStream(indexFile).pipe(res);
         return;
       }
@@ -334,8 +367,9 @@ const isDirectRun =
 
 if (isDirectRun) {
   const port = Number(process.env.PORT || 4173);
+  const host = process.env.HOST || '0.0.0.0';
   const { server } = createAppServer({ autoStart: true });
-  server.listen(port, '127.0.0.1', () => {
-    console.log(`ANVESH CAN IDS server listening on http://127.0.0.1:${port}`);
+  server.listen(port, host, () => {
+    console.log(`ANVESH CAN IDS server listening on http://${host}:${port}`);
   });
 }
